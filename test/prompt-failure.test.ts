@@ -74,6 +74,36 @@ test('a failing prompt or update handler degrades the turn', async () => {
       );
     }
 
+    // --- kiro-cli's reason travels in `data`; it must reach the error text ---
+    {
+      const { session, written } = fakeSession({
+        acpSessionId: 'acp-1',
+        currentModelId: 'm1',
+      });
+      await session.startPrompt('m1', '', 'hi');
+      const frame = JSON.parse(written[0]);
+      const settled = session.activePromptDone!.then(
+        () => 'resolved',
+        (e: Error) => e.message,
+      );
+      session.handleStdoutLine(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: frame.id,
+          error: {
+            code: -32603,
+            message: 'Internal error',
+            data: "The model 'm1' is not available.",
+          },
+        }),
+      );
+      const text = await settled;
+      assert(
+        text === "Internal error: The model 'm1' is not available.",
+        `the prompt error carries kiro's reason, got ${text}`,
+      );
+    }
+
     // --- a successful prompt still resolves and clears the recorded error ---
     {
       const { session, written } = fakeSession({

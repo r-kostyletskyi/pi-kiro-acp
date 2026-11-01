@@ -597,7 +597,7 @@ export class AcpSession {
         ms: msSince(p.startedAt),
         hasError: !!msg.error,
       });
-      if (msg.error) p.reject(new Error(msg.error.message || 'RPC error'));
+      if (msg.error) p.reject(new Error(rpcErrorMessage(msg.error)));
       else p.resolve(msg.result);
     } else if (hasId && hasMethod) {
       if (msg.method === 'session/request_permission') {
@@ -2656,6 +2656,18 @@ export class AcpSession {
 
 function errorToolResult(text: string): ToolBridgeResult {
   return { content: [{ type: 'text', text }], isError: true };
+}
+
+/** A JSON-RPC error as one line. kiro-cli answers every failed prompt with the
+ * generic -32603 "Internal error" and puts the reason (a model disabled by the
+ * organization, a rejected request) in `data`, so `message` alone hides it. */
+function rpcErrorMessage(error: { message?: unknown; data?: unknown }): string {
+  const message =
+    typeof error.message === 'string' && error.message !== ''
+      ? error.message
+      : 'RPC error';
+  const data = typeof error.data === 'string' ? error.data.trim() : '';
+  return data === '' || data === message ? message : `${message}: ${data}`;
 }
 
 /** How long a dedup record survives if pi's result never comes back. */

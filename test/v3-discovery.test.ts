@@ -66,3 +66,22 @@ test('v2 model discovery still reads availableModels with no flags', async () =>
     env.restore();
   }
 });
+
+test('v2 model discovery reads the model config option when availableModels is missing', async () => {
+  const fake = fakeKiroCli();
+  const env = hermeticEnv();
+  // kiro-cli 3.4 answers some v2 clients in the v3 shape: configOptions only.
+  setEnv('FAKE_KIRO_V2_CONFIG_ONLY', '1');
+  vi.resetModules();
+  try {
+    const { discoverKiroModels } = await import('../src/models/discovery.ts');
+    const models = await discoverKiroModels(process.cwd());
+    assert(
+      models.map((model) => model.id).join(',') === 'auto,claude-sonnet-4.6',
+      `v2 ids come from the model config option, not the fallback list (got ${models.map((m) => m.id).join(',')})`,
+    );
+  } finally {
+    fake.restore();
+    env.restore();
+  }
+});

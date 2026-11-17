@@ -212,8 +212,9 @@ rl.on('line', (line) => {
         sessionId,
         modes: modes(sessionMode),
         configOptions: configOptions(),
-        // Only v2 reports models this way; v3 has no `models` at all.
-        ...(isV3
+        // Only v2 reports models this way; v3 has no `models` at all. A v2
+        // kiro-cli can also answer in the v3 shape (FAKE_KIRO_V2_CONFIG_ONLY).
+        ...(isV3 || process.env.FAKE_KIRO_V2_CONFIG_ONLY === '1'
           ? {}
           : {
               models: {

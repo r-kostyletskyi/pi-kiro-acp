@@ -69,13 +69,21 @@ export async function discoverKiroModels(
     )) as any;
     if (signal?.aborted) throw abortError();
     // V3 lists models as the `model` config option of the session; the shape
-    // maps onto the same normalizer as v2's `models.availableModels`.
+    // maps onto the same normalizer as v2's `models.availableModels`. A v2
+    // kiro-cli may answer in the v3 shape too (3.4 does for some clients), so
+    // v2 falls back to the config option instead of the static fallback list.
+    const fromConfig = () =>
+      configOptionChoices(session?.configOptions, 'model').map((choice) => ({
+        modelId: choice.value,
+        name: choice.name,
+      }));
+    const listed = session?.models?.availableModels;
     const available =
       engine === 'v3'
-        ? configOptionChoices(session?.configOptions, 'model').map(
-            (choice) => ({ modelId: choice.value, name: choice.name }),
-          )
-        : session?.models?.availableModels;
+        ? fromConfig()
+        : Array.isArray(listed) && listed.length > 0
+          ? listed
+          : fromConfig();
     if (!Array.isArray(available) || available.length === 0) return KIRO_MODELS;
 
     return dedupeModels(
